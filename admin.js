@@ -3918,7 +3918,7 @@ window.gerarOrcamentoWA = async function() {
     const dateFormatted = `${dt.split('-')[2]}/${dt.split('-')[1]}/${dt.split('-')[0]}`;
     txt += `Valor Final: R$ ${formatarMoedaOrc(liq)}\n\n`;
     txt += `*- - - - - - - - - - - - - - - - - - - - - - - - - - - - - -*\n\n`;
-    txt += `_*- Informações do pedido:*_\n\n*Nome*: ${nm}\n*Data*: ${dateFormatted}\n*Horário*: ${hr}\n*Forma de Pagamento*: ${formatarPagamentoPedidoTexto(pag, modalidadeCreditoOrcamento)}`;
+    txt += `_*- Informações do pedido:*_\n\n*Nome*: ${nm}\n*Data*: ${dateFormatted}\n*Horário*: ${hr}\n*Forma de Pagamento*: ${formatarPagamentoPedidoTexto(pag, modalidadeCreditoOrcamento)}${linhaPixTexto(pag)}`;
 
     if (obs) txt += `\n*Observações*: ${obs}`;
 
@@ -6305,7 +6305,7 @@ window.gerarListaPedidos = function() {
 
     let t = `Resumo ${sel.length} Pedido(s) - ${getDescricaoFiltroAtualPedidos()}:\n\n`;
     ordenarPedidosPorDataHorario([...sel]).forEach((p, i) => {
-        t += `Pedido ${i + 1}\n\n* ${p.Nome_Cliente}\n   ⤷ ${p.Data_Entrega || '--/--/----'} às ${p.Horario_Entrega || '--:--'}\n   ⤷ ${p.ID_do_Pedido}\n\n*- Itens:*\n\n${p.Resumo_dos_Itens ? p.Resumo_dos_Itens : 'Sem itens descritos'}\n\n*Total:* R$ ${formatarValorComCentavos(p.Total_Final)}\n\n------------------------------------------\n\n`;
+        t += `Pedido ${i + 1}\n\n* ${p.Nome_Cliente}\n   ⤷ ${p.Data_Entrega || '--/--/----'} às ${p.Horario_Entrega || '--:--'}\n   ⤷ ${idPedidoTexto(p.ID_do_Pedido)}\n\n*- Itens:*\n\n${p.Resumo_dos_Itens ? p.Resumo_dos_Itens : 'Sem itens descritos'}\n\n*Total:* R$ ${formatarValorComCentavos(p.Total_Final)}\n\n------------------------------------------\n\n`;
     });
 
     window.open(`https://wa.me/?text=${encodeURIComponent(t)}`, '_blank');
@@ -6349,6 +6349,16 @@ window.gerarResumoItens = function() {
 }
 
 
+// 2026-12-02: no WhatsApp, números de 14 dígitos seguidos (como o do pedido) e telefones com 55
+// aparecem como "chave Pix" (botão "Copiar chave Pix" com o número errado). Nas mensagens o
+// número do pedido vai separado e a chave Pix certa vai escrita.
+function idPedidoTexto(id) { return String(id || '').replace(/^([A-Z]+-)?(\d{8})(\d{6})$/, (m, pre, a, b) => `${pre || ''}${a}-${b}`); }
+function chavePixFavu() {
+    let k = '';
+    try { const t = (typeof temasLista !== 'undefined' ? temasLista : []).find(x => x.id === (typeof temaAtivoId !== 'undefined' ? temaAtivoId : '')) || {}; k = t.conteudoCardapio?.textos?.chavePix || ''; } catch (e) {}
+    return String(k || window.__siteBase?.cardapio?.textos?.chavePix || window.__siteEd?.cardapio?.textos?.chavePix || 'favucozinha@gmail.com').trim();
+}
+const linhaPixTexto = pag => /pix/i.test(String(pag || '')) && chavePixFavu() ? `\n*Chave Pix*: ${chavePixFavu()}` : '';
 window.abrirModalWhatsApp = function(id) {
     const p = window.todosPedidos.find(x => x.ID_do_Pedido === id); if (!p) return; window.pedidoWhatsAppAtual = id;
     const n = (p.Nome_Cliente || 'Cliente').trim().split(' ')[0];
@@ -6361,8 +6371,8 @@ window.confirmarEnvioWhatsApp = async function(m) {
     const p = window.todosPedidos.find(x => x.ID_do_Pedido === window.pedidoWhatsAppAtual); if (!p) return;
     let num = p.Numero ? p.Numero.replace(/\D/g, '') : ''; if(num.length >= 10 && !num.startsWith('55')) num = '55' + num;
     const n = (p.Nome_Cliente || 'Cliente').trim().split(' ')[0]; let t = '';
-    if (m === 'resumo') { t = `*Olá ${n}!*\n\n*Resumo do Pedido ${p.ID_do_Pedido}*\n\n*Data de Entrega:* ${p.Data_Entrega || '--/--/----'}\n*Horário:* ${p.Horario_Entrega || '--:--'}\n\n${p.Resumo_dos_Itens ? `*Itens:*\n${p.Resumo_dos_Itens}\n\n` : ''}*Total:* R$ ${formatarValorComCentavos(p.Total_Final)}\n*Forma de Pagamento:* ${p.Forma_de_Pagamento || 'Não informado'}`; } 
-    else if (m === 'pronto') { window.mostrarLoading(true); try { await updateDoc(doc(db, "pedidos", getPedidoDocumentoId(p.ID_do_Pedido)), montarAtualizacaoStatusPedido(p.ID_do_Pedido, 'Retirada')); } catch(e) {} window.mostrarLoading(false); t = `*Olá ${n}!*\n\nSeu pedido *${p.ID_do_Pedido}* está pronto para retirada!\n\n${p.Data_Entrega || '--/--/----'}\n${p.Horario_Entrega || '--:--'}\n\nAguardamos você!`; } 
+    if (m === 'resumo') { t = `*Olá ${n}!*\n\n*Resumo do Pedido ${idPedidoTexto(p.ID_do_Pedido)}*\n\n*Data de Entrega:* ${p.Data_Entrega || '--/--/----'}\n*Horário:* ${p.Horario_Entrega || '--:--'}\n\n${p.Resumo_dos_Itens ? `*Itens:*\n${p.Resumo_dos_Itens}\n\n` : ''}*Total:* R$ ${formatarValorComCentavos(p.Total_Final)}\n*Forma de Pagamento:* ${p.Forma_de_Pagamento || 'Não informado'}${linhaPixTexto(p.Forma_de_Pagamento).replace('*Chave Pix*:', '*Chave Pix:*')}`; } 
+    else if (m === 'pronto') { window.mostrarLoading(true); try { await updateDoc(doc(db, "pedidos", getPedidoDocumentoId(p.ID_do_Pedido)), montarAtualizacaoStatusPedido(p.ID_do_Pedido, 'Retirada')); } catch(e) {} window.mostrarLoading(false); t = `*Olá ${n}!*\n\nSeu pedido *${idPedidoTexto(p.ID_do_Pedido)}* está pronto para retirada!\n\n${p.Data_Entrega || '--/--/----'}\n${p.Horario_Entrega || '--:--'}\n\nAguardamos você!`; } 
     else { t = `Olá ${n}!`; }
     if(num) window.open(`https://wa.me/${num}?text=${encodeURIComponent(t)}`, '_blank'); document.getElementById('whatsapp-confirm-modal').style.display = 'none';
 }
@@ -14652,7 +14662,7 @@ function padraoSiteCardapio() {
             { id: novoIdSite(), titulo: 'Nos siga no Instagram', icone: 'fab fa-instagram', acao: 'link', link: INSTA_FAVU, visivel: true },
             { id: novoIdSite(), titulo: 'Falar com o Favu', icone: 'fab fa-whatsapp', acao: 'whatsapp', link: WHATS_FAVU, visivel: true }
         ],
-        textos: { tituloResumo: 'RESUMO DO PEDIDO', botaoFazerPedido: 'FAZER PEDIDO', tituloCupom: 'CUPOM DE DESCONTO', phCupom: 'CÓDIGO', botaoAplicar: 'APLICAR', tituloInfo: 'INFORMAÇÕES DO PEDIDO', rotuloNome: 'Nome:', phNome: 'Nome Completo', rotuloTelefone: 'Número (WhatsApp):', phTelefone: '(DDD) 9XXXX-XXXX', rotuloData: 'Data de Entrega:', rotuloHorario: 'Horário de Entrega:', rotuloPagamento: 'Forma de pagamento:', rotuloObs: 'Observações:', phObs: 'EX: Retirar Itens, Alergias, Etc.', botaoEditar: 'EDITAR PEDIDO', botaoAdicionar: 'ADICIONAR ITENS', botaoConfirmar: 'CONFIRMAR PEDIDO', saudacaoWhatsapp: 'Olá, Favu!\nGostaria de encomendar os itens abaixo:',
+        textos: { tituloResumo: 'RESUMO DO PEDIDO', botaoFazerPedido: 'FAZER PEDIDO', tituloCupom: 'CUPOM DE DESCONTO', phCupom: 'CÓDIGO', botaoAplicar: 'APLICAR', tituloInfo: 'INFORMAÇÕES DO PEDIDO', rotuloNome: 'Nome:', phNome: 'Nome Completo', rotuloTelefone: 'Número (WhatsApp):', phTelefone: '(DDD) 9XXXX-XXXX', rotuloData: 'Data de Entrega:', rotuloHorario: 'Horário de Entrega:', chavePix: 'favucozinha@gmail.com', rotuloPagamento: 'Forma de pagamento:', rotuloObs: 'Observações:', phObs: 'EX: Retirar Itens, Alergias, Etc.', botaoEditar: 'EDITAR PEDIDO', botaoAdicionar: 'ADICIONAR ITENS', botaoConfirmar: 'CONFIRMAR PEDIDO', saudacaoWhatsapp: 'Olá, Favu!\nGostaria de encomendar os itens abaixo:',
             rotuloBarraCarrinho: 'Ver pedido', cabItem: 'ITEM', cabTamanho: 'Tamanho', cabTamanhoCel: 'TAM.', cabMinimo: 'Mínimo', cabMinimoCel: 'MÍN.', cabUnidade: 'Unidade', cabUnidadeCel: 'UNID.', cabQuantidade: 'Quantidade', cabQuantidadeCel: 'QTD' },
         rodape: { assinatura: 'FAVU Cozinha Afetiva', copyright: '© 2026 Todos os direitos reservados.' }, menuIcone: 'fa-solid fa-bars'
     };
@@ -14788,7 +14798,7 @@ function renderEditorSite(site) {
         const padroes = padraoSiteCardapio().textos;
         const destino = { tituloResumo: ['#popup-resumo h2', 'resumo'], botaoFazerPedido: ['#popup-resumo .btn-fazer-pedido', 'resumo'], tituloCupom: ['#cupom-container strong', 'resumo'], phCupom: ['#cupom-input', 'resumo'], botaoAplicar: ['#apply-cupom-btn', 'resumo'],
             tituloInfo: ['#popup-pedido h2', 'info'], rotuloNome: ['#popup-pedido label[for="nome"]', 'info'], phNome: ['#nome', 'info'], rotuloTelefone: ['#popup-pedido label[for="telefone"]', 'info'], phTelefone: ['#telefone', 'info'],
-            rotuloData: ['#popup-pedido label[for="data"]', 'info'], rotuloHorario: ['#popup-pedido label[for="horario"]', 'info'], rotuloBarraCarrinho: ['#summary-label', ''],
+            rotuloData: ['#popup-pedido label[for="data"]', 'info'], rotuloHorario: ['#popup-pedido label[for="horario"]', 'info'], chavePix: ['', 'info'], rotuloBarraCarrinho: ['#summary-label', ''],
             cabItem: ['.table-card th.col-item', ''], cabTamanho: ['.table-card th.col-sec', ''], cabTamanhoCel: ['.cab-item-mobile', ''], cabMinimo: ['.table-card th.col-sec', ''], cabMinimoCel: ['.cab-item-mobile', ''],
             cabUnidade: ['.table-card th.col-unid', ''], cabUnidadeCel: ['.cab-item-mobile', ''], cabQuantidade: ['.table-card th.col-qtd', ''], cabQuantidadeCel: ['.cab-item-mobile', ''], rotuloPagamento: ['#popup-pedido label[for="pagamento"]', 'info'], rotuloObs: ['#popup-pedido label[for="observacoes"]', 'info'], phObs: ['#observacoes', 'info'],
             botaoEditar: ['#popup-pedido .btn-secondary[onclick*="editarPedido"]', 'info'], botaoAdicionar: ['#popup-pedido .btn-secondary[onclick*="fecharPopup"]', 'info'], botaoConfirmar: ['#popup-pedido .btn-primary-large', 'info'], saudacaoWhatsapp: ['', 'info'] };
@@ -14819,6 +14829,7 @@ function renderEditorSite(site) {
             <div class="form-grid">${campoTexto('rotuloNome', 'Título "Nome"')}${campoTexto('phNome', 'Dentro do campo "Nome"')}${campoTexto('rotuloTelefone', 'Título "Número"')}${campoTexto('phTelefone', 'Dentro do campo "Número"')}${campoTexto('rotuloData', 'Título "Data"')}${campoTexto('rotuloHorario', 'Título "Horário"')}${campoTexto('rotuloPagamento', 'Título "Pagamento"')}${campoTexto('rotuloObs', 'Título "Observações"')}${campoTexto('phObs', 'Dentro do campo "Observações"')}</div>
             <h4 class="tema-sub-rotulo">Botões (83, 85, 87)</h4>
             <div class="form-grid">${campoTexto('botaoEditar', 'Botão "Editar pedido"')}${campoTexto('botaoAdicionar', 'Botão "Adicionar itens"')}${campoTexto('botaoConfirmar', 'Botão "Confirmar pedido"')}</div>
+            <div class="form-grid" style="margin-top:12px;">${campoTexto('chavePix', 'Chave Pix (vai na mensagem do WhatsApp quando o pagamento é Pix)')}</div>
             <div style="margin-top:12px;" data-destaque="" data-abrir="info"><label>Saudação da mensagem do WhatsApp</label><textarea id="txt-cardapio-saudacaoWhatsapp" rows="2">${escapeHtmlPedido(t.saudacaoWhatsapp || padroes.saudacaoWhatsapp)}</textarea></div></section>`;
     }
 }
