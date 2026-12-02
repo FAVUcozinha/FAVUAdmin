@@ -3918,7 +3918,7 @@ window.gerarOrcamentoWA = async function() {
     const dateFormatted = `${dt.split('-')[2]}/${dt.split('-')[1]}/${dt.split('-')[0]}`;
     txt += `Valor Final: R$ ${formatarMoedaOrc(liq)}\n\n`;
     txt += `*- - - - - - - - - - - - - - - - - - - - - - - - - - - - - -*\n\n`;
-    txt += `_*- Informações do pedido:*_\n\n*Nome*: ${nm}\n*Data*: ${dateFormatted}\n*Horário*: ${hr}\n*Forma de Pagamento*: ${formatarPagamentoPedidoTexto(pag, modalidadeCreditoOrcamento)}${linhaPixTexto(pag)}`;
+    txt += `_*- Informações do pedido:*_\n\n*Nome*: ${nm}\n*Data*: ${dateFormatted}\n*Horário*: ${hr}\n*Forma de Pagamento*: ${formatarPagamentoPedidoTexto(pag, modalidadeCreditoOrcamento)}`;
 
     if (obs) txt += `\n*Observações*: ${obs}`;
 
@@ -6371,7 +6371,7 @@ window.confirmarEnvioWhatsApp = async function(m) {
     const p = window.todosPedidos.find(x => x.ID_do_Pedido === window.pedidoWhatsAppAtual); if (!p) return;
     let num = p.Numero ? p.Numero.replace(/\D/g, '') : ''; if(num.length >= 10 && !num.startsWith('55')) num = '55' + num;
     const n = (p.Nome_Cliente || 'Cliente').trim().split(' ')[0]; let t = '';
-    if (m === 'resumo') { t = `*Olá ${n}!*\n\n*Resumo do Pedido ${idPedidoTexto(p.ID_do_Pedido)}*\n\n*Data de Entrega:* ${p.Data_Entrega || '--/--/----'}\n*Horário:* ${p.Horario_Entrega || '--:--'}\n\n${p.Resumo_dos_Itens ? `*Itens:*\n${p.Resumo_dos_Itens}\n\n` : ''}*Total:* R$ ${formatarValorComCentavos(p.Total_Final)}\n*Forma de Pagamento:* ${p.Forma_de_Pagamento || 'Não informado'}${linhaPixTexto(p.Forma_de_Pagamento).replace('*Chave Pix*:', '*Chave Pix:*')}`; } 
+    if (m === 'resumo') { t = `*Olá ${n}!*\n\n*Resumo do Pedido ${idPedidoTexto(p.ID_do_Pedido)}*\n\n*Data de Entrega:* ${p.Data_Entrega || '--/--/----'}\n*Horário:* ${p.Horario_Entrega || '--:--'}\n\n${p.Resumo_dos_Itens ? `*Itens:*\n${p.Resumo_dos_Itens}\n\n` : ''}*Total:* R$ ${formatarValorComCentavos(p.Total_Final)}\n*Forma de Pagamento:* ${p.Forma_de_Pagamento || 'Não informado'}`; } 
     else if (m === 'pronto') { window.mostrarLoading(true); try { await updateDoc(doc(db, "pedidos", getPedidoDocumentoId(p.ID_do_Pedido)), montarAtualizacaoStatusPedido(p.ID_do_Pedido, 'Retirada')); } catch(e) {} window.mostrarLoading(false); t = `*Olá ${n}!*\n\nSeu pedido *${idPedidoTexto(p.ID_do_Pedido)}* está pronto para retirada!\n\n${p.Data_Entrega || '--/--/----'}\n${p.Horario_Entrega || '--:--'}\n\nAguardamos você!`; } 
     else { t = `Olá ${n}!`; }
     if(num) window.open(`https://wa.me/${num}?text=${encodeURIComponent(t)}`, '_blank'); document.getElementById('whatsapp-confirm-modal').style.display = 'none';
@@ -14829,7 +14829,6 @@ function renderEditorSite(site) {
             <div class="form-grid">${campoTexto('rotuloNome', 'Título "Nome"')}${campoTexto('phNome', 'Dentro do campo "Nome"')}${campoTexto('rotuloTelefone', 'Título "Número"')}${campoTexto('phTelefone', 'Dentro do campo "Número"')}${campoTexto('rotuloData', 'Título "Data"')}${campoTexto('rotuloHorario', 'Título "Horário"')}${campoTexto('rotuloPagamento', 'Título "Pagamento"')}${campoTexto('rotuloObs', 'Título "Observações"')}${campoTexto('phObs', 'Dentro do campo "Observações"')}</div>
             <h4 class="tema-sub-rotulo">Botões (83, 85, 87)</h4>
             <div class="form-grid">${campoTexto('botaoEditar', 'Botão "Editar pedido"')}${campoTexto('botaoAdicionar', 'Botão "Adicionar itens"')}${campoTexto('botaoConfirmar', 'Botão "Confirmar pedido"')}</div>
-            <div class="form-grid" style="margin-top:12px;">${campoTexto('chavePix', 'Chave Pix (vai na mensagem do WhatsApp quando o pagamento é Pix)')}</div>
             <div style="margin-top:12px;" data-destaque="" data-abrir="info"><label>Saudação da mensagem do WhatsApp</label><textarea id="txt-cardapio-saudacaoWhatsapp" rows="2">${escapeHtmlPedido(t.saudacaoWhatsapp || padroes.saudacaoWhatsapp)}</textarea></div></section>`;
     }
 }
